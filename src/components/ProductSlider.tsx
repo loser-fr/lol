@@ -4,27 +4,50 @@ import "@/styles/slider.css";
 
 const ProductSlider = () => {
   const [showDetail, setShowDetail] = useState(false);
+  const [animationClass, setAnimationClass] = useState("");
+  const [isAnimating, setIsAnimating] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  const timeoutRef = useRef<NodeJS.Timeout>();
 
-  const handleNext = () => {
+  const showSlider = (type: 'next' | 'prev') => {
+    if (isAnimating) return;
+
+    setIsAnimating(true);
+    setAnimationClass('');
+
     if (listRef.current) {
       const items = listRef.current.querySelectorAll('.item');
       if (items.length > 0) {
-        listRef.current.appendChild(items[0]);
+        if (type === 'next') {
+          listRef.current.appendChild(items[0]);
+          setAnimationClass('next');
+        } else {
+          listRef.current.prepend(items[items.length - 1]);
+          setAnimationClass('prev');
+        }
       }
     }
+
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+
+    timeoutRef.current = setTimeout(() => {
+      setIsAnimating(false);
+      setAnimationClass('');
+    }, 2000);
+  };
+
+  const handleNext = () => {
+    showSlider('next');
   };
 
   const handlePrev = () => {
-    if (listRef.current) {
-      const items = listRef.current.querySelectorAll('.item');
-      if (items.length > 0) {
-        listRef.current.prepend(items[items.length - 1]);
-      }
-    }
+    showSlider('prev');
   };
 
   const handleSeeMore = () => {
+    setAnimationClass('');
     setShowDetail(true);
   };
 
@@ -34,8 +57,7 @@ const ProductSlider = () => {
 
   return (
     <>
-
-      <div className={`carousel ${showDetail ? 'showDetail' : ''}`}>
+      <div className={`carousel ${animationClass} ${showDetail ? 'showDetail' : ''}`}>
         <div className="list" ref={listRef}>
           {products.map((product) => (
             <div className="item" key={product.id}>
@@ -68,8 +90,22 @@ const ProductSlider = () => {
         </div>
 
         <div className="arrows">
-          <button id="prev" onClick={handlePrev}>&lt;</button>
-          <button id="next" onClick={handleNext}>&gt;</button>
+          <button
+            id="prev"
+            onClick={handlePrev}
+            disabled={isAnimating}
+            style={{ pointerEvents: isAnimating ? 'none' : 'auto' }}
+          >
+            &lt;
+          </button>
+          <button
+            id="next"
+            onClick={handleNext}
+            disabled={isAnimating}
+            style={{ pointerEvents: isAnimating ? 'none' : 'auto' }}
+          >
+            &gt;
+          </button>
           <button id="back" onClick={handleBack}>See All ↗</button>
         </div>
       </div>
